@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>AI Engineer Chatbot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --muted:#1f2937; --text:#e5e7eb; --sub:#9ca3af;
+      --accent:#60a5fa; --ok:#34d399; --chip:#374151;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;}
+    .wrap{display:flex;gap:16px;padding:16px;height:100vh;}
+    .left{width:300px;min-width:280px;background:var(--panel);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;}
+    .badge{display:inline-flex;align-items:center;gap:8px;background:var(--chip);color:var(--ok);padding:6px 10px;border-radius:999px;font-size:12px;}
+    .title{font-weight:700;font-size:18px}
+    .section{margin-top:6px}
+    .sel, .input, .btn{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #263040;background:#0d1324;color:var(--text);outline:none}
+    .btn{background:linear-gradient(180deg,#2563eb,#1d4ed8);border:none;cursor:pointer;font-weight:600}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .fileRow{display:flex;gap:8px;align-items:center}
+    .fileList{margin-top:8px;max-height:160px;overflow:auto}
+    .fileItem{font-size:12px;color:var(--sub);padding:6px 8px;border:1px solid #223; border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+    .docId{color:#93c5fd;font-family:ui-monospace,Menlo,Consolas,mono}
+    .right{flex:1;background:var(--panel);border-radius:12px;padding:16px;display:flex;flex-direction:column;min-width:0}
+    .chatHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    .statusDot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+    .chat{flex:1;overflow:auto;padding:4px 2px;display:flex;flex-direction:column;gap:12px}
+    .bubble{max-width:80%;padding:12px 14px;border-radius:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word}
+    .user{align-self:flex-end;background:#1e3a8a}
+    .bot{align-self:flex-start;background:#0c1226;border:1px solid #1c2340}
+    .meta{font-size:12px;color:var(--sub);margin-top:6px;white-space:normal}
+    .composer{display:flex;gap:8px;margin-top:8px}
+    .composer .input{flex:1; height:56px; font-size:16px;}
+    .sendBtn{width:110px; padding:14px 10px;}
+    .roleRow{display:flex;gap:8px;align-items:center}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="left">
+    <div class="title">Controls</div>
+    <div class="badge"><span class="dot"></span>Backend: <span id="statusText">…</span></div>
+
+    <div class="section">
+      <div class="roleRow">
+        <label for="roleSel">Role</label>
+      </div>
+      <select id="roleSel" class="sel"></select>
+    </div>
+
+    <div class="section">
+      <div style="margin-bottom:6px">Upload Document</div>
+      <div class="fileRow">
+        <input id="fileInput" type="file" class="input" />
+        <button id="uploadBtn" class="btn">Upload & Process</button>
+      </div>
+      <div id="fileList" class="fileList"></div>
+    </div>
+
+    <div class="section" style="font-size:12px;color:var(--sub);">
+      History is kept in this tab only.
+    </div>
+  </aside>
+
+  <main class="right">
+    <div class="chatHead">
+      <div class="statusDot"></div>
+      <div style="font-weight:700">Chat</div>
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div class="composer">
+      <input id="msg" class="input" placeholder="Ask from your docs or the web…"/>
+      <button id="sendBtn" class="btn sendBtn">Send</button>
+    </div>
+  </main>
+</div>
+
+<!-- Keep your original script includes -->
+<script src="/frontend/role_selector.js"></script>
+<script src="/frontend/document_viewer.js"></script>
+
+<script>
+const chat = document.getElementById('chat');
+const msg = document.getElementById('msg');
+const sendBtn = document.getElementById('sendBtn');
+const roleSel = document.getElementById('roleSel');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const fileList = document.getElementById('fileList');
+
+const USER_KEY = 'pc_user_id';
+const defaultUser = localStorage.getItem(USER_KEY) || 'user123';
+if (!localStorage.getItem(USER_KEY)) localStorage.setItem(USER_KEY, defaultUser);
+
+function bubble(text, who='bot'){
+  const div=document.createElement('div');
+  div.className='bubble '+(who==='user'?'user':'bot');
+  div.innerHTML=text;
+  chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+  return div;
+}
+
+async function backendStatus(){
+  try{
+    const r=await fetch('/api/health');        // FIXED: /api/health
+    const j=await r.json();
+    document.getElementById('statusText').textContent = (j.status==='ok'?'OK':'Degraded');
+  }catch(e){
+    document.getElementById('statusText').textContent = 'Offline';
+  }
+}
+backendStatus();
+
+function welcome(){
+  const m = `👋 Hi! I’m your Multi-Stakeholder Payment Document Chatbot.
+  • Pick a role (Product/Tech/Compliance/Bank/General)
+  • Upload a document (PDF, DOCX, TXT, MD, CSV)
+  • Ask a question — I’ll search your docs first, then the web if needed.
+  `;
+  bubble(m.replace(/\n/g,'<br>'),'bot');
+}
+welcome();
+
+async function send(){
+  const q = msg.value.trim();
+  if(!q) return;
+  bubble(q,'user');
+  msg.value='';
+  const bot = bubble('Thinking…', 'bot');
+
+  // POST JSON matching backend contract
+  const body = {
+    role: roleSel.value || 'product_lead',
+    message: q,
+    user_id: localStorage.getItem(USER_KEY) || 'user123'
+  };
+
+  try{
+    const res = await fetch('/api/chat', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'X-User-Id': body.user_id },
+      body: JSON.stringify(body)
+    });
+    if(!res.ok){
+      const t = await res.text().catch(()=>res.statusText);
+      bot.textContent = 'Error: ' + t;
+      return;
+    }
+    const data = await res.json(); // backend returns JSON (not stream)
+    const cites = (data.citations||[]).map(c=>`• ${c}`).join('<br>');
+    bot.innerHTML = `${(data.answer||'').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+      <div class="meta">
+        role=${data.role} | confidence=${data.confidence} | latency=${data.latency_ms}ms
+        ${cites?('<br>citations:<br>'+cites):''}
+      </div>`;
+    chat.scrollTop=chat.scrollHeight;
+  }catch(err){
+    bot.textContent = 'Network error: ' + err.message;
+  }
+}
+
+// Document upload
+uploadBtn.onclick = async () => {
+  const f = fileInput.files?.[0];
+  if(!f) return alert("Choose a file first.");
+
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = 'Uploading...';
+
+  const fd = new FormData();
+  fd.append('file', f);                                      // MUST be "file"
+  fd.append('user_id', localStorage.getItem(USER_KEY)||'user123');
+
+  try{
+    const r = await fetch('/api/upload', { method:'POST', body: fd });
+    const j = await r.json().catch(()=>({}));
+    
+    console.log('Upload response:', j); // Debug log
+    
+    if(!r.ok || !j.ok){
+      alert('Upload failed: ' + (j?.detail || r.status));
+      return;
+    }
+
+    // Show filename + doc_id and also keep a visible list
+    if(window.DocViewer && j.doc_id && j.filename){
+      window.DocViewer.add(j.doc_id, j.filename);
+      bubble(`✅ Uploaded: ${j.filename} (${j.chunks} chunks, ${j.chars_indexed} chars)`, 'bot');
+      fileInput.value = ''; // Clear the file input
+    } else {
+      console.error('DocViewer not available or missing data:', j);
+      alert('Upload succeeded but could not display in list. Check console.');
+    }
+  }catch(e){
+    alert('Upload error: '+ e.message);
+    console.error('Upload error:', e);
+  } finally {
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = 'Upload & Process';
+  }
+};
+
+sendBtn.onclick = send;
+msg.addEventListener('keydown', e => { if(e.key==='Enter') send(); });
+</script>
+</body>
+</html>

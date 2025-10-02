@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  chatbot:
+    build: .
+    container_name: payment-chatbot
+    ports:
+      - "8000:8000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=60
+      - USE_VECTOR_SEARCH=true
+      - EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - QA_MODEL=deepset/roberta-base-squad2
+      - GOOGLE_API_KEY=AIzaSyD8ZVERCiiy-3YnWu8EZcz0iQG-Up3gMi0
+      - GOOGLE_CSE_ID=1530621ec4460452d
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - chatbot-network
+
+networks:
+  chatbot-network:
+    driver: bridge
+
+volumes:
+  data:
+  models:
+  logs:

@@ -1,0 +1,50 @@
+UPI Transaction Report - October 2024
+
+Transaction Summary:
+- Total Transactions: 15,234
+- Successful: 14,891 (97.75%)
+- Failed: 343 (2.25%)
+- Total Volume: ₹45,678,900
+- Average Transaction: ₹3,000
+
+Top Transactions:
+1. TXN_UPI_001234: user123@paytm → merchant456@phonepe, ₹2,500, SUCCESS
+2. TXN_UPI_001235: buyer@gpay → seller@paytm, ₹15,000, SUCCESS
+3. TXN_UPI_001236: customer@upi → shop@bhim, ₹750, FAILED (Insufficient Balance)
+4. TXN_UPI_001237: premium@paytm → luxury@gpay, ₹50,000, SUCCESS
+5. TXN_UPI_001238: user789@phonepe → merchant123@paytm, ₹1,200, SUCCESS
+
+Regional Breakdown:
+- Mumbai: 4,567 transactions (30%)
+- Delhi: 3,890 transactions (25.5%)
+- Bangalore: 3,234 transactions (21.2%)
+- Hyderabad: 2,100 transactions (13.8%)
+- Chennai: 892 transactions (5.9%)
+- Other: 551 transactions (3.6%)
+
+Popular Payment Methods:
+1. PhonePe: 5,332 transactions (35%)
+2. Google Pay: 4,875 transactions (32%)
+3. Paytm: 3,351 transactions (22%)
+4. BHIM UPI: 1,676 transactions (11%)
+
+Transaction Trends:
+- Peak hours: 11:00 AM - 2:00 PM (38% of daily volume)
+- Weekend vs Weekday: Weekends show 15% higher volume
+- Failed transaction reasons:
+  * Insufficient Balance: 45%
+  * Technical Error: 30%
+  * User Declined: 15%
+  * Other: 10%
+
+High-Value Transactions (>₹50,000):
+- Count: 125 transactions
+- Total Value: ₹12,450,000
+- All flagged for compliance review
+- KYC verification: 100% completed
+
+Security Metrics:
+- Fraud alerts: 12 cases
+- Suspicious patterns: 5 cases escalated
+- Average transaction time: 2.3 seconds
+- Success rate on retry: 89%
